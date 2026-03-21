@@ -55,14 +55,22 @@ Arduino Nano          MAX485 Module
 
 ## Wiring: ESP32-S3 Nano → MAX485 Module → Panel
 
+**WARNING: Do NOT use GPIO43/GPIO44 for RS-485 — those are the USB serial
+pins on most ESP32-S3 Nano boards.  Using them will kill USB and require
+manual bootloader recovery.**
+
+The library provides safe defaults via `FLIPDOT_TX_PIN`, `FLIPDOT_RX_PIN`,
+and `FLIPDOT_DE_PIN` (GPIO5, GPIO6, GPIO7).  Override them with `#define`
+before `#include <FlipDot.h>` if you wired differently.
+
 ```
 ESP32-S3 Nano         MAX485 Module          Flip-Dot Panel
 ─────────────         ─────────────          ──────────────
   3V3 or 5V  ───────► VCC
   GND ──────────────► GND
-  GPIO43 (TX) ──────► DI      (any GPIO)
-  GPIO44 (RX) ◄────── RO      (any GPIO)
-  GPIO2  ───────────► DE + RE
+  D2 / GPIO5 (TX) ──► DI
+  D3 / GPIO6 (RX) ◄── RO
+  D4 / GPIO7  ──────► DE + RE
                       A  ──────────────────► A (+)
                       B  ──────────────────► B (-)
 ```

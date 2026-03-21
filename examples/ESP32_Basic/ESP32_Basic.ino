@@ -7,11 +7,16 @@
  * ── RS-485 Wiring (ESP32-S3 Nano → MAX485 module) ──
  *   3V3 or 5V → VCC   (check your module – many accept 3.3V)
  *   GND       → GND
- *   GPIO43(TX)→ DI    (or any GPIO you pick for TX_PIN below)
- *   GPIO44(RX)→ RO    (or any GPIO you pick for RX_PIN below)
- *   GPIO2     → DE + RE (directly wired together)
+ *   D2/GPIO5  → DI    (Serial1 TX)
+ *   D3/GPIO6  → RO    (Serial1 RX)
+ *   D4/GPIO7  → DE + RE (directly wired together)
  *   A/+       → Panel A
  *   B/-       → Panel B
+ *
+ * WARNING: Do NOT use GPIO43/GPIO44 (D0/D1) — those are the USB
+ *          serial pins on most ESP32-S3 Nano boards.  Using them
+ *          for RS-485 will kill the USB connection and brick the
+ *          board until you manually enter bootloader mode.
  *
  * ── WiFi UDP ──
  *   No RS-485 module needed.  Panel must have a LAN controller.
@@ -28,13 +33,15 @@
 #define USE_SERIAL_TRANSPORT
 
 #ifdef USE_SERIAL_TRANSPORT
-  #define TX_PIN   43      // ESP32-S3 Nano default UART TX
-  #define RX_PIN   44      // ESP32-S3 Nano default UART RX
-  #define DE_PIN    2
+  // Uses safe defaults from FlipDot.h (FLIPDOT_TX_PIN, FLIPDOT_RX_PIN, FLIPDOT_DE_PIN)
+  // Override here if you wired differently:
+  // #define FLIPDOT_TX_PIN  5
+  // #define FLIPDOT_RX_PIN  6
+  // #define FLIPDOT_DE_PIN  7
   #define BAUD  57600
 
   // Use Serial1 so Serial0 (USB) stays free for debugging
-  FlipDotSerial transport(Serial1, BAUD, DE_PIN);
+  FlipDotSerial transport(Serial1, BAUD, FLIPDOT_DE_PIN);
 #endif
 
 // ── Option B: WiFi UDP ──────────────────────────────────────────────
@@ -65,7 +72,7 @@ void setup()
     Serial.println(F("FlipDot ESP32-S3 Demo"));
 
 #ifdef USE_SERIAL_TRANSPORT
-    Serial1.begin(BAUD, SERIAL_8N1, RX_PIN, TX_PIN);
+    Serial1.begin(BAUD, SERIAL_8N1, FLIPDOT_RX_PIN, FLIPDOT_TX_PIN);
     transport.beginManual();
 #endif
 

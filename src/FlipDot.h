@@ -28,6 +28,22 @@
 
 #include <Arduino.h>
 
+// ── Safe default pins for ESP32 RS-485 ──────────────────────────────────────
+//  GPIO43/44 are USB serial on most ESP32-S3 boards — using them for
+//  RS-485 will kill USB and require manual bootloader recovery.
+//  These defaults use D2/D3/D4 which are safe on Nano-form-factor boards.
+#if defined(ESP32)
+  #ifndef FLIPDOT_TX_PIN
+    #define FLIPDOT_TX_PIN   5    // D2 / GPIO5
+  #endif
+  #ifndef FLIPDOT_RX_PIN
+    #define FLIPDOT_RX_PIN   6    // D3 / GPIO6
+  #endif
+  #ifndef FLIPDOT_DE_PIN
+    #define FLIPDOT_DE_PIN   7    // D4 / GPIO7
+  #endif
+#endif
+
 // ── Font selection ───────────────────────────────────────────────────────────
 enum FlipDotFont : uint8_t {
     FONT_DEFAULT_ID = 0,   // Standard clean font (the original)
