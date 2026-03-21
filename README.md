@@ -133,14 +133,38 @@ FlipDot       panel(&transport, panelSize, address);
 | `setColumn(col, val)` | Set a raw column byte (bits 0-6 = rows) |
 | `invert()` | Invert all pixels in the buffer |
 
-### Text
+### Text & Fonts
 
 | Method | Description |
 |--------|-------------|
+| `setFont(font)` | Select the active font (see table below) |
+| `getFont()` | Get the currently active font ID |
 | `drawChar(c, x)` | Draw one character at column x; returns columns used |
 | `drawString(str, x)` | Draw a string starting at column x |
 | `stringWidth(str)` | Get pixel width of a string |
 | `scrollStep(str, pos)` | Scroll text; returns false when fully off-screen |
+
+#### Built-in Fonts
+
+All fonts are 5×7 pixels, full ASCII 32–126.  The default font is used
+automatically; call `setFont()` to switch at any time.
+
+| Constant | Style | Description |
+|----------|-------|-------------|
+| `FONT_DEFAULT_ID` | Standard | Clean, general-purpose (the original) |
+| `FONT_BOLD_ID` | Bold | Thick 2px strokes, heavy weight, high visibility |
+| `FONT_THIN_ID` | Thin | Single-pixel strokes, light and airy |
+| `FONT_ROUND_ID` | Rounded | Softer curves, diagonal corners on O, C, D, G |
+| `FONT_BLOCKY_ID` | Blocky | Pixel-art / retro, rectangular and chunky |
+
+```cpp
+panel.setFont(FONT_BOLD_ID);
+panel.clear();
+panel.drawString("Hi", 0);
+panel.show();
+```
+
+You can switch fonts at any point, even between draws in the same frame.
 
 ### Convenience
 
