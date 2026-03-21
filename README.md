@@ -1,4 +1,4 @@
-# FlipDot Library
+# FlipDot Arduino Library
 
 Arduino library for **XY5 flip-dot panels** over RS-485 (serial) and UDP (LAN).
 
