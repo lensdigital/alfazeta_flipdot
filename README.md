@@ -55,24 +55,53 @@ Arduino Nano          MAX485 Module
 
 ## Wiring: ESP32-S3 Nano → MAX485 Module → Panel
 
-**WARNING: Do NOT use GPIO43/GPIO44 for RS-485 — those are the USB serial
-pins on most ESP32-S3 Nano boards.  Using them will kill USB and require
-manual bootloader recovery.**
+**WARNING: Do NOT use GPIO43/GPIO44 (D0/D1) for RS-485 — those are the USB
+serial pins on most ESP32-S3 Nano boards.  Using them will kill USB and
+require manual bootloader recovery.**
+
+**NOTE: The Arduino Nano ESP32 board definition remaps pin numbers.  Always
+use `D2`, `D3`, etc. — not raw GPIO numbers like 5, 6, 7.**
 
 The library provides safe defaults via `FLIPDOT_TX_PIN`, `FLIPDOT_RX_PIN`,
-and `FLIPDOT_DE_PIN` (GPIO5, GPIO6, GPIO7).  Override them with `#define`
+and `FLIPDOT_DE_PIN` (D2, D3, D4).  Override them with `#define`
 before `#include <FlipDot.h>` if you wired differently.
 
 ```
 ESP32-S3 Nano         MAX485 Module          Flip-Dot Panel
 ─────────────         ─────────────          ──────────────
-  3V3 or 5V  ───────► VCC
+  VBUS (5V)  ────────► VCC
   GND ──────────────► GND
-  D2 / GPIO5 (TX) ──► DI
-  D3 / GPIO6 (RX) ◄── RO
-  D4 / GPIO7  ──────► DE + RE
+  D2 (TX) ──────────► DI
+  D3 (RX) ◄────────── RO
+  D4  ──────────────► DE + RE
                       A  ──────────────────► A (+)
                       B  ──────────────────► B (-)
+```
+
+### RS-485 Modules with TXD/RXD Labels
+
+Some RS-485 modules (typically auto-direction, no DE/RE pins) label their
+data pins as **TXD** and **RXD** instead of DI and RO.  The naming is from the
+bus perspective:
+
+- **TXD** = data coming FROM the RS-485 bus TO you (equivalent to RO) → connect to **your RX pin**
+- **RXD** = data going FROM you TO the RS-485 bus (equivalent to DI) → connect to **your TX pin**
+
+```
+ESP32-S3 Nano         Auto-Direction Module  Flip-Dot Panel
+─────────────         ─────────────────────  ──────────────
+  VBUS (5V)  ────────► VCC
+  GND ──────────────► GND
+  D2 (TX) ──────────► RXD
+  D3 (RX) ◄────────── TXD
+                      A  ──────────────────► A (+)
+                      B  ──────────────────► B (-)
+```
+
+Since these modules have no DE/RE pin, pass `-1`:
+
+```cpp
+FlipDotSerial transport(Serial1, 57600, -1);
 ```
 
 ## Installation
