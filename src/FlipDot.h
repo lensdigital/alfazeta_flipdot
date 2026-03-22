@@ -47,11 +47,12 @@
 
 // ── Font selection ───────────────────────────────────────────────────────────
 enum FlipDotFont : uint8_t {
-    FONT_DEFAULT_ID = 0,   // Standard clean font (the original)
-    FONT_BOLD_ID,          // Heavy / thick 2px strokes
-    FONT_THIN_ID,          // Minimal single-pixel strokes
-    FONT_ROUND_ID,         // Rounded corners, softer curves
-    FONT_BLOCKY_ID         // Pixel-art / retro chunky
+    FONT_DEFAULT_ID = 0,   // Standard clean font (the original) — 5×7
+    FONT_BOLD_ID,          // Heavy / thick 2px strokes — 5×7
+    FONT_THIN_ID,          // Minimal single-pixel strokes — 5×7
+    FONT_ROUND_ID,         // Rounded corners, softer curves — 5×7
+    FONT_BLOCKY_ID,        // Pixel-art / retro chunky — 5×7
+    FONT_COMPACT_ID        // Compact 4×6, uppercase + digits + punctuation
 };
 
 // ── Panel sizes ──────────────────────────────────────────────────────────────
@@ -214,12 +215,14 @@ private:
     uint8_t           _addr;
     uint8_t           _buf[28];   // max 28 columns for 7x28
     FlipDotFont       _fontId;
+    uint8_t           _fontWidth;    // default columns per character (4 or 5)
+    uint8_t           _fontMaxWidth; // max columns per character (for data stride)
 
-    // Pointer to the active font table in PROGMEM
-    const uint8_t   (*_font)[5];
+    const uint8_t    *_fontRaw;      // raw pointer to font data in PROGMEM
+    const uint8_t    *_fontWidths;   // per-char width table (NULL = all same width)
 
     void _sendFrame(uint8_t cmd);
-    static uint8_t  _charWidth(char c);
+    uint8_t _getCharWidth(uint8_t idx) const;
 };
 
 #endif // FLIPDOT_H

@@ -138,7 +138,8 @@ uint16_t FlipDotUDP::_crcCCITT(const uint8_t *data, size_t len)
 FlipDot::FlipDot(FlipDotTransport *transport, FlipDotSize panelSize,
                  uint8_t address)
     : _transport(transport), _size(panelSize), _addr(address),
-      _fontId(FONT_DEFAULT_ID), _font(FONT_DEFAULT)
+      _fontId(FONT_DEFAULT_ID), _fontWidth(5), _fontMaxWidth(5),
+      _fontRaw((const uint8_t *)FONT_DEFAULT), _fontWidths(NULL)
 {
     memset(_buf, 0, sizeof(_buf));
 }
@@ -235,12 +236,19 @@ void FlipDot::allDark()   { clear(); show(); }
 void FlipDot::setFont(FlipDotFont font)
 {
     _fontId = font;
+    _fontWidths = NULL;  // default: no per-char widths
     switch (font) {
-        case FONT_BOLD_ID:    _font = FONT_BOLD;    break;
-        case FONT_THIN_ID:    _font = FONT_THIN;    break;
-        case FONT_ROUND_ID:   _font = FONT_ROUND;   break;
-        case FONT_BLOCKY_ID:  _font = FONT_BLOCKY;  break;
-        default:              _font = FONT_DEFAULT;  break;
+        case FONT_BOLD_ID:    _fontRaw = (const uint8_t *)FONT_BOLD;    _fontWidth = 5; _fontMaxWidth = 5; break;
+        case FONT_THIN_ID:    _fontRaw = (const uint8_t *)FONT_THIN;    _fontWidth = 5; _fontMaxWidth = 5; break;
+        case FONT_ROUND_ID:   _fontRaw = (const uint8_t *)FONT_ROUND;   _fontWidth = 5; _fontMaxWidth = 5; break;
+        case FONT_BLOCKY_ID:  _fontRaw = (const uint8_t *)FONT_BLOCKY;  _fontWidth = 5; _fontMaxWidth = 5; break;
+        case FONT_COMPACT_ID:
+            _fontRaw = (const uint8_t *)FONT_COMPACT;
+            _fontWidth = 5;      // data stride: 5 bytes per char
+            _fontMaxWidth = 5;
+            _fontWidths = FONT_COMPACT_WIDTHS;  // per-char width table
+            break;
+        default:              _fontRaw = (const uint8_t *)FONT_DEFAULT;  _fontWidth = 5; _fontMaxWidth = 5; break;
     }
 }
 
@@ -248,25 +256,27 @@ FlipDotFont FlipDot::getFont() const { return _fontId; }
 
 // ── Text / font ─────────────────────────────────────────────────────────────
 
-uint8_t FlipDot::_charWidth(char c)
+uint8_t FlipDot::_getCharWidth(uint8_t idx) const
 {
-    (void)c;
-    return 5;
+    if (_fontWidths)
+        return pgm_read_byte(&_fontWidths[idx]);
+    return _fontWidth;
 }
 
 uint8_t FlipDot::drawChar(char c, uint8_t x)
 {
     if (c < 32 || c > 126) c = 32;
     uint8_t idx = c - 32;
+    uint8_t w = _getCharWidth(idx);
     uint8_t glyph[5];
-    memcpy_P(glyph, _font[idx], 5);
+    memcpy_P(glyph, _fontRaw + idx * _fontMaxWidth, w);
 
-    for (uint8_t col = 0; col < 5; col++) {
+    for (uint8_t col = 0; col < w; col++) {
         int16_t dx = (int16_t)x + col;
         if (dx >= 0 && dx < _size)
             _buf[dx] = glyph[col] & 0x7F;
     }
-    return 6;
+    return w + 1;  // char width + 1 pixel spacing
 }
 
 uint16_t FlipDot::drawString(const char *str, int16_t x)
@@ -275,15 +285,16 @@ uint16_t FlipDot::drawString(const char *str, int16_t x)
     while (*str) {
         if (*str < 32 || *str > 126) { str++; continue; }
         uint8_t idx = *str - 32;
+        uint8_t w = _getCharWidth(idx);
         uint8_t glyph[5];
-        memcpy_P(glyph, _font[idx], 5);
+        memcpy_P(glyph, _fontRaw + idx * _fontMaxWidth, w);
 
-        for (uint8_t col = 0; col < 5; col++) {
+        for (uint8_t col = 0; col < w; col++) {
             int16_t dx = x + total + col;
             if (dx >= 0 && dx < _size)
                 _buf[dx] = glyph[col] & 0x7F;
         }
-        total += 6;
+        total += w + 1;
         str++;
     }
     return total;
@@ -292,8 +303,13 @@ uint16_t FlipDot::drawString(const char *str, int16_t x)
 uint16_t FlipDot::stringWidth(const char *str) const
 {
     uint16_t w = 0;
-    while (*str) { w += 6; str++; }
-    if (w > 0) w--;
+    while (*str) {
+        if (*str < 32 || *str > 126) { str++; continue; }
+        uint8_t idx = *str - 32;
+        w += _getCharWidth(idx) + 1;
+        str++;
+    }
+    if (w > 0) w--;  // no trailing space
     return w;
 }
 
