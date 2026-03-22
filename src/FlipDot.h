@@ -32,15 +32,16 @@
 //  GPIO43/44 are USB serial on most ESP32-S3 boards — using them for
 //  RS-485 will kill USB and require manual bootloader recovery.
 //  These defaults use D2/D3/D4 which are safe on Nano-form-factor boards.
+//  NOTE: Arduino Nano ESP32 remaps pin numbers — use Dx constants, not GPIOx.
 #if defined(ESP32)
   #ifndef FLIPDOT_TX_PIN
-    #define FLIPDOT_TX_PIN   5    // D2 / GPIO5
+    #define FLIPDOT_TX_PIN   D2   // DI on RS-485 module
   #endif
   #ifndef FLIPDOT_RX_PIN
-    #define FLIPDOT_RX_PIN   6    // D3 / GPIO6
+    #define FLIPDOT_RX_PIN   D3   // RO on RS-485 module
   #endif
   #ifndef FLIPDOT_DE_PIN
-    #define FLIPDOT_DE_PIN   7    // D4 / GPIO7
+    #define FLIPDOT_DE_PIN   D4   // DE+RE on RS-485 module (-1 if auto-direction)
   #endif
 #endif
 
